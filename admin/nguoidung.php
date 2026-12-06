@@ -154,7 +154,7 @@ require_once __DIR__ . "/_nav.php";
         <i class="fa-solid fa-shield-halved"></i>
         <span>
             Mật khẩu khi tạo được băm một chiều bằng <code>password_hash(..., PASSWORD_DEFAULT)</code> trước khi lưu MySQL.
-            Quyền hạn theo vai trò: <strong>Quản trị viên</strong> (toàn quyền), <strong>Nhân viên</strong> (sản phẩm, danh mục, đơn hàng, thống kê), <strong>Khách hàng</strong> (mua sắm).
+            Quyền hạn theo vai trò: <strong>Quản trị viên</strong> (toàn quyền), các vai trò còn lại được cấu hình tại mục <strong>Phân quyền</strong>.
         </span>
     </div>
 

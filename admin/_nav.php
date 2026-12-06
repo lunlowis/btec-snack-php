@@ -9,7 +9,7 @@ $adminCurrent = basename($_SERVER["SCRIPT_NAME"] ?? "");
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?php echo e($adminPageTitle); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo e(appUrl("css/style.css?v=20261130-ui")); ?>">
+    <link rel="stylesheet" href="<?php echo e(appUrl("css/style.css?v=20261206-order-details")); ?>">
 </head>
 <body class="admin-body">
 <div class="admin-shell">
@@ -43,6 +43,9 @@ $adminCurrent = basename($_SERVER["SCRIPT_NAME"] ?? "");
                 </a>
                 <a href="_menu.php" class="<?php echo $adminCurrent === "_menu.php" ? "active" : ""; ?>">
                     <i class="fa-solid fa-bars"></i> Menu
+                </a>
+                <a href="phanquyen.php" class="<?php echo $adminCurrent === "phanquyen.php" ? "active" : ""; ?>">
+                    <i class="fa-solid fa-user-shield"></i> Phân quyền
                 </a>
             <?php } ?>
             <?php if (coQuyen("statistics.view")) { ?>

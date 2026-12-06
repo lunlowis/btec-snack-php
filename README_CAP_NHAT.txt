@@ -4,6 +4,7 @@ BTEC SNACK - BẢN CẬP NHẬT
 2. Mở XAMPP, bật Apache và MySQL.
 3. Mở phpMyAdmin, import database/cuahang_snack_mysql.sql trong thư mục dự án.
 4. Chạy database/cap_nhat_database.sql trong phpMyAdmin để cập nhật database. Có thể chạy lại nếu cần.
+   Script sẽ gộp các liên kết menu trùng đường dẫn và ngăn tạo đường dẫn menu trùng mới.
 5. Truy cập http://localhost/btec/index.php
 
 Đăng nhập mẫu (nếu dùng đúng dữ liệu SQL mẫu):
@@ -19,6 +20,7 @@ Các chức năng:
 - Sản phẩm hiển thị giá bán; đơn vị bán hiển thị gói hoặc chai/lon theo danh mục.
 - Bổ sung trang giỏ hàng và quy trình tạo đơn hàng cơ bản, cập nhật tồn kho trong transaction.
 - Quản lý tài khoản theo vai trò Quản trị viên, Nhân viên và Khách hàng.
+- Trang Phân quyền cho phép Quản trị viên cấu hình quyền theo vai trò tại các khu vực sản phẩm, danh mục, đơn hàng và thống kê. Quản trị viên luôn có toàn quyền; quyền mặc định của Nhân viên được giữ như trước khi cập nhật.
 - Quản lý danh mục, trạng thái sản phẩm, menu website và đơn hàng.
 - Có trang lịch sử đơn hàng và thống kê cơ bản.
 

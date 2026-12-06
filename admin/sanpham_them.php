@@ -172,7 +172,8 @@ require_once __DIR__ . "/_nav.php";
 <script>
     CKEDITOR.replace('motasanpham', {
         height: 320,
-        width: '100%'
+        width: '100%',
+        removePlugins: 'easyimage,exportpdf,cloudservices'
     });
 </script>
 </body>

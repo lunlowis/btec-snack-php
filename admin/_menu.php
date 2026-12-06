@@ -25,29 +25,51 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if ($title === "" || mb_strlen($title, "UTF-8") > 100 || !preg_match('/^[A-Za-z0-9_-]+\.php$/', $url) || !is_file(dirname(__DIR__) . DIRECTORY_SEPARATOR . $url) || $order < 0 || !in_array($visibleValue, ["0", "1"], true)) {
             $thongbao = "Thông tin menu không hợp lệ. Đường dẫn chỉ được là tên trang PHP nội bộ.";
-        } elseif ($id > 0) {
-            $stmt = mysqli_prepare($conn, "UPDATE MenuWebsite SET TieuDe = ?, DuongDan = ?, ThuTu = ?, HienThi = ? WHERE ID_Menu = ?");
-            mysqli_stmt_bind_param($stmt, "ssiii", $title, $url, $order, $visible, $id);
-            if (mysqli_stmt_execute($stmt)) {
-                $thongbaoOk = true;
-                $thongbao = "Đã cập nhật mục menu.";
-            } else {
-                error_log("Lỗi cập nhật menu: " . mysqli_stmt_error($stmt));
-                $thongbao = "Không thể cập nhật menu.";
-            }
-            mysqli_stmt_close($stmt);
-            $editId = 0;
         } else {
-            $stmt = mysqli_prepare($conn, "INSERT INTO MenuWebsite (TieuDe, DuongDan, ThuTu, HienThi) VALUES (?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, "ssii", $title, $url, $order, $visible);
-            if (mysqli_stmt_execute($stmt)) {
-                $thongbaoOk = true;
-                $thongbao = "Đã thêm mục menu.";
+            $duplicateStmt = mysqli_prepare(
+                $conn,
+                "SELECT ID_Menu FROM MenuWebsite WHERE DuongDan = ? AND ID_Menu <> ? LIMIT 1"
+            );
+            if (!$duplicateStmt) {
+                error_log("Lỗi kiểm tra đường dẫn menu: " . mysqli_error($conn));
+                $thongbao = "Không thể kiểm tra đường dẫn menu.";
             } else {
-                error_log("Lỗi thêm menu: " . mysqli_stmt_error($stmt));
-                $thongbao = "Không thể thêm menu.";
+                mysqli_stmt_bind_param($duplicateStmt, "si", $url, $id);
+                if (!mysqli_stmt_execute($duplicateStmt)) {
+                    error_log("Lỗi kiểm tra đường dẫn menu: " . mysqli_stmt_error($duplicateStmt));
+                    $thongbao = "Không thể kiểm tra đường dẫn menu.";
+                } elseif (mysqli_fetch_assoc(mysqli_stmt_get_result($duplicateStmt))) {
+                    $thongbao = "Đường dẫn này đã được sử dụng trong một mục menu khác.";
+                }
+                mysqli_stmt_close($duplicateStmt);
             }
-            mysqli_stmt_close($stmt);
+
+            if ($thongbao === "") {
+                if ($id > 0) {
+                    $stmt = mysqli_prepare($conn, "UPDATE MenuWebsite SET TieuDe = ?, DuongDan = ?, ThuTu = ?, HienThi = ? WHERE ID_Menu = ?");
+                    mysqli_stmt_bind_param($stmt, "ssiii", $title, $url, $order, $visible, $id);
+                    if (mysqli_stmt_execute($stmt)) {
+                        $thongbaoOk = true;
+                        $thongbao = "Đã cập nhật mục menu.";
+                    } else {
+                        error_log("Lỗi cập nhật menu: " . mysqli_stmt_error($stmt));
+                        $thongbao = "Không thể cập nhật menu.";
+                    }
+                    mysqli_stmt_close($stmt);
+                    $editId = 0;
+                } else {
+                    $stmt = mysqli_prepare($conn, "INSERT INTO MenuWebsite (TieuDe, DuongDan, ThuTu, HienThi) VALUES (?, ?, ?, ?)");
+                    mysqli_stmt_bind_param($stmt, "ssii", $title, $url, $order, $visible);
+                    if (mysqli_stmt_execute($stmt)) {
+                        $thongbaoOk = true;
+                        $thongbao = "Đã thêm mục menu.";
+                    } else {
+                        error_log("Lỗi thêm menu: " . mysqli_stmt_error($stmt));
+                        $thongbao = "Không thể thêm menu.";
+                    }
+                    mysqli_stmt_close($stmt);
+                }
+            }
         }
     } elseif ($action === "delete" && $id > 0) {
         $stmt = mysqli_prepare($conn, "DELETE FROM MenuWebsite WHERE ID_Menu = ?");

@@ -134,7 +134,84 @@ require_once __DIR__ . "/_nav.php";
         <?php } ?>
     </form>
 
-    <div class="table-wrap">
+    <?php
+    $detailId = (int)($_GET["id"] ?? 0);
+    if ($detailId > 0) {
+        $orderCheck = mysqli_prepare($conn, "SELECT ID_DonHang, TrangThai FROM DonHang WHERE ID_DonHang = ?");
+        mysqli_stmt_bind_param($orderCheck, "i", $detailId);
+        mysqli_stmt_execute($orderCheck);
+        $detailOrder = mysqli_fetch_assoc(mysqli_stmt_get_result($orderCheck));
+        mysqli_stmt_close($orderCheck);
+    ?>
+        <section class="order-detail-section" aria-label="Chi tiết đơn hàng">
+            <?php if (!$detailOrder) { ?>
+                <div class="alert-ui alert-error" style="margin-bottom:0;">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span>Không tìm thấy đơn hàng #<?php echo $detailId; ?>.</span>
+                </div>
+            <?php } else {
+                $detailStmt = mysqli_prepare($conn, "SELECT TenSanPham, KichThuoc, Gia, SoLuong, ThanhTien FROM ChiTietDonHang WHERE ID_DonHang = ?");
+                mysqli_stmt_bind_param($detailStmt, "i", $detailId);
+                mysqli_stmt_execute($detailStmt);
+                $details = mysqli_stmt_get_result($detailStmt);
+            ?>
+                <div class="page-head" style="margin-bottom:16px;">
+                    <div>
+                        <h2 class="ui-card-title" id="order-detail-title" style="margin-bottom:8px; padding-bottom:0; border:0;">
+                            <i class="fa-solid fa-box-open"></i> Chi tiết đơn hàng #<?php echo $detailId; ?>
+                        </h2>
+                        <span class="status-badge <?php echo e(lopTrangThaiDon($detailOrder["TrangThai"])); ?>"><?php echo e($detailOrder["TrangThai"]); ?></span>
+                    </div>
+                    <a class="btn-ui btn-outline btn-sm" href="donhang.php<?php echo $filter !== "" ? "?trangthai=" . urlencode($filter) : ""; ?>#order-list">
+                        <i class="fa-solid fa-xmark"></i> Đóng
+                    </a>
+                </div>
+                <?php if (mysqli_num_rows($details) === 0) { ?>
+                    <div class="alert-ui alert-info" style="margin-bottom:0;">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>Đơn hàng này chưa có thông tin sản phẩm chi tiết.</span>
+                    </div>
+                <?php } else { ?>
+                    <div class="table-wrap">
+                        <table class="modern-table">
+                            <thead><tr><th>Sản phẩm</th><th>Quy cách</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
+                            <tbody>
+                            <?php while ($line = mysqli_fetch_assoc($details)) { ?>
+                                <tr>
+                                    <td><strong><?php echo e($line["TenSanPham"]); ?></strong></td>
+                                    <td><?php echo e($line["KichThuoc"]); ?></td>
+                                    <td><?php echo tien($line["Gia"]); ?></td>
+                                    <td><?php echo (int)$line["SoLuong"]; ?></td>
+                                    <td><strong><?php echo tien($line["ThanhTien"]); ?></strong></td>
+                                </tr>
+                            <?php } ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php } ?>
+                <?php mysqli_stmt_close($detailStmt); ?>
+
+                <?php
+                $historyStmt = mysqli_prepare($conn, "SELECT h.TrangThai, h.GhiChu, h.NgayCapNhat, n.HoTen FROM LichSuDonHang h LEFT JOIN NguoiDung n ON n.MaND = h.MaND WHERE h.ID_DonHang = ? ORDER BY h.NgayCapNhat DESC, h.ID_LichSu DESC");
+                mysqli_stmt_bind_param($historyStmt, "i", $detailId);
+                mysqli_stmt_execute($historyStmt);
+                $historyRows = mysqli_stmt_get_result($historyStmt);
+                ?>
+                <h3 class="ui-card-title" style="margin-top:20px;"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử trạng thái</h3>
+                <ul class="timeline-list">
+                    <?php while ($history = mysqli_fetch_assoc($historyRows)) { ?>
+                        <li>
+                            <small><?php echo e($history["NgayCapNhat"]); ?> · Bởi: <?php echo e($history["HoTen"] ?? "Khách hàng"); ?></small>
+                            <strong><?php echo e($history["TrangThai"]); ?></strong> — <?php echo e($history["GhiChu"]); ?>
+                        </li>
+                    <?php } ?>
+                </ul>
+                <?php mysqli_stmt_close($historyStmt); ?>
+            <?php } ?>
+        </section>
+    <?php } ?>
+
+    <div class="table-wrap" id="order-list">
         <table class="modern-table">
             <thead>
                 <tr>
@@ -154,7 +231,7 @@ require_once __DIR__ . "/_nav.php";
                 $isFinal = count($statusTransitions[$order["TrangThai"]] ?? []) === 0;
             ?>
                 <tr>
-                    <td><a class="btn-ui btn-outline btn-sm" href="donhang.php?id=<?php echo (int)$order["ID_DonHang"]; ?>">#<?php echo (int)$order["ID_DonHang"]; ?></a></td>
+                    <td><a class="btn-ui btn-outline btn-sm" href="donhang.php?id=<?php echo (int)$order["ID_DonHang"]; ?>#order-detail-title" aria-label="Xem chi tiết đơn hàng #<?php echo (int)$order["ID_DonHang"]; ?>" title="Xem sản phẩm trong đơn hàng"><i class="fa-solid fa-eye"></i> #<?php echo (int)$order["ID_DonHang"]; ?></a></td>
                     <td><?php echo e($order["NgayDat"]); ?></td>
                     <td><strong><?php echo e($order["HoTen"] ?? ""); ?></strong><br><small style="color:#7c6f67;"><?php echo e($order["Email"]); ?></small></td>
                     <td><?php echo e($order["SoDienThoai"] ?? ""); ?></td>
@@ -180,64 +257,6 @@ require_once __DIR__ . "/_nav.php";
     </div>
 </main>
 
-<?php
-$detailId = (int)($_GET["id"] ?? 0);
-if ($detailId > 0) {
-    $orderCheck = mysqli_prepare($conn, "SELECT ID_DonHang, TrangThai FROM DonHang WHERE ID_DonHang = ?");
-    mysqli_stmt_bind_param($orderCheck, "i", $detailId);
-    mysqli_stmt_execute($orderCheck);
-    $detailOrder = mysqli_fetch_assoc(mysqli_stmt_get_result($orderCheck));
-    mysqli_stmt_close($orderCheck);
-?>
-    <section class="ui-card" style="margin-top:22px;">
-        <?php if (!$detailOrder) { ?>
-            <div class="alert-ui alert-error" style="margin-bottom:0;">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span>Không tìm thấy đơn hàng #<?php echo $detailId; ?>.</span>
-            </div>
-        <?php } else {
-            $detailStmt = mysqli_prepare($conn, "SELECT TenSanPham, KichThuoc, Gia, SoLuong, ThanhTien FROM ChiTietDonHang WHERE ID_DonHang = ?");
-            mysqli_stmt_bind_param($detailStmt, "i", $detailId);
-            mysqli_stmt_execute($detailStmt);
-            $details = mysqli_stmt_get_result($detailStmt);
-        ?>
-            <h2 class="ui-card-title"><i class="fa-solid fa-box-open"></i> Chi tiết đơn hàng #<?php echo $detailId; ?></h2>
-            <div class="table-wrap" style="margin-bottom:20px;">
-                <table class="modern-table">
-                    <thead><tr><th>Sản phẩm</th><th>Quy cách</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
-                    <tbody>
-                    <?php while ($line = mysqli_fetch_assoc($details)) { ?>
-                        <tr>
-                            <td><strong><?php echo e($line["TenSanPham"]); ?></strong></td>
-                            <td><?php echo e($line["KichThuoc"]); ?></td>
-                            <td><?php echo tien($line["Gia"]); ?></td>
-                            <td><?php echo (int)$line["SoLuong"]; ?></td>
-                            <td><strong><?php echo tien($line["ThanhTien"]); ?></strong></td>
-                        </tr>
-                    <?php } ?>
-                    </tbody>
-                </table>
-            </div>
-            <?php
-            mysqli_stmt_close($detailStmt);
-            $historyStmt = mysqli_prepare($conn, "SELECT h.TrangThai, h.GhiChu, h.NgayCapNhat, n.HoTen FROM LichSuDonHang h LEFT JOIN NguoiDung n ON n.MaND = h.MaND WHERE h.ID_DonHang = ? ORDER BY h.NgayCapNhat DESC, h.ID_LichSu DESC");
-            mysqli_stmt_bind_param($historyStmt, "i", $detailId);
-            mysqli_stmt_execute($historyStmt);
-            $historyRows = mysqli_stmt_get_result($historyStmt);
-            ?>
-            <h3 class="ui-card-title"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử trạng thái</h3>
-            <ul class="timeline-list">
-                <?php while ($history = mysqli_fetch_assoc($historyRows)) { ?>
-                    <li>
-                        <small><?php echo e($history["NgayCapNhat"]); ?> · Bởi: <?php echo e($history["HoTen"] ?? "Khách hàng"); ?></small>
-                        <strong><?php echo e($history["TrangThai"]); ?></strong> — <?php echo e($history["GhiChu"]); ?>
-                    </li>
-                <?php } ?>
-            </ul>
-            <?php mysqli_stmt_close($historyStmt); ?>
-        <?php } ?>
-    </section>
-<?php } ?>
 </div>
 </body>
 </html>

@@ -8,7 +8,21 @@ mysqli_stmt_execute($stmt);
 $sp = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 mysqli_stmt_close($stmt);
 if (!$sp) {
-    die("Không tìm thấy sản phẩm. <a href='sanpham.php'>Quay lại</a>");
+    http_response_code(404);
+    $adminPageTitle = "Không tìm thấy sản phẩm - Admin";
+    require_once __DIR__ . "/_nav.php";
+    ?>
+    <main class="ui-card empty-state" style="max-width:760px;margin:0 auto;">
+        <i class="fa-solid fa-box-open"></i>
+        <h1>Không tìm thấy sản phẩm</h1>
+        <p>Sản phẩm không tồn tại hoặc đã bị xóa.</p>
+        <a class="btn-ui btn-primary" href="sanpham.php">Quay lại danh sách</a>
+    </main>
+    </div>
+    </body>
+    </html>
+    <?php
+    exit;
 }
 
 $thongbao = "";
@@ -173,7 +187,8 @@ require_once __DIR__ . "/_nav.php";
 <script>
     CKEDITOR.replace('motasanpham', {
         height: 320,
-        width: '100%'
+        width: '100%',
+        removePlugins: 'easyimage,exportpdf,cloudservices'
     });
 </script>
 </body>

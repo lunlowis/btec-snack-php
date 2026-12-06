@@ -72,6 +72,47 @@ UPDATE PhanQuyen SET TenQuyen = 'Khách hàng' WHERE MaQuyen = 2;
 INSERT INTO PhanQuyen (MaQuyen, TenQuyen) VALUES (3, 'Nhân viên')
 ON DUPLICATE KEY UPDATE TenQuyen = VALUES(TenQuyen);
 
+SET @role_permission_table_existed = (
+    SELECT COUNT(*) FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA = @schema_name AND TABLE_NAME = 'PhanQuyen_ChucNang'
+);
+
+CREATE TABLE IF NOT EXISTS ChucNang (
+    MaChucNang VARCHAR(64) NOT NULL,
+    TenChucNang VARCHAR(100) NOT NULL,
+    PRIMARY KEY (MaChucNang)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS PhanQuyen_ChucNang (
+    MaQuyen INT NOT NULL,
+    MaChucNang VARCHAR(64) NOT NULL,
+    PRIMARY KEY (MaQuyen, MaChucNang),
+    CONSTRAINT FK_PQC_PhanQuyen FOREIGN KEY (MaQuyen) REFERENCES PhanQuyen (MaQuyen),
+    CONSTRAINT FK_PQC_ChucNang FOREIGN KEY (MaChucNang) REFERENCES ChucNang (MaChucNang)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO ChucNang (MaChucNang, TenChucNang) VALUES
+    ('products.manage', 'Quản lý sản phẩm'),
+    ('categories.manage', 'Quản lý danh mục'),
+    ('orders.manage', 'Quản lý đơn hàng'),
+    ('statistics.view', 'Xem thống kê')
+ON DUPLICATE KEY UPDATE TenChucNang = VALUES(TenChucNang);
+
+INSERT INTO PhanQuyen_ChucNang (MaQuyen, MaChucNang)
+SELECT default_rights.MaQuyen, default_rights.MaChucNang
+FROM (
+    SELECT 3 AS MaQuyen, 'products.manage' AS MaChucNang
+    UNION ALL SELECT 3, 'categories.manage'
+    UNION ALL SELECT 3, 'orders.manage'
+    UNION ALL SELECT 3, 'statistics.view'
+) AS default_rights
+WHERE EXISTS (SELECT 1 FROM PhanQuyen WHERE MaQuyen = default_rights.MaQuyen)
+  AND @role_permission_table_existed = 0
+  AND NOT EXISTS (
+      SELECT 1 FROM PhanQuyen_ChucNang
+      WHERE MaQuyen = default_rights.MaQuyen
+  );
+
 CREATE TABLE IF NOT EXISTS MenuWebsite (
     ID_Menu INT NOT NULL AUTO_INCREMENT,
     TieuDe VARCHAR(100) NOT NULL,
@@ -80,6 +121,29 @@ CREATE TABLE IF NOT EXISTS MenuWebsite (
     HienThi TINYINT(1) NOT NULL DEFAULT 1,
     PRIMARY KEY (ID_Menu)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+DELETE duplicate_menu
+FROM MenuWebsite AS duplicate_menu
+INNER JOIN MenuWebsite AS original_menu
+    ON duplicate_menu.DuongDan = original_menu.DuongDan
+   AND (
+       duplicate_menu.HienThi < original_menu.HienThi
+       OR (
+           duplicate_menu.HienThi = original_menu.HienThi
+           AND duplicate_menu.ID_Menu > original_menu.ID_Menu
+       )
+   );
+
+SET @ddl = IF(
+    (SELECT COUNT(*) FROM information_schema.STATISTICS
+     WHERE TABLE_SCHEMA = @schema_name AND TABLE_NAME = 'MenuWebsite'
+       AND INDEX_NAME = 'UQ_MenuWebsite_DuongDan') = 0,
+    'ALTER TABLE MenuWebsite ADD CONSTRAINT UQ_MenuWebsite_DuongDan UNIQUE (DuongDan)',
+    'SELECT 1'
+);
+PREPARE migration_stmt FROM @ddl;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
 
 INSERT INTO MenuWebsite (TieuDe, DuongDan, ThuTu, HienThi)
 SELECT 'Trang chủ', 'index.php', 1, 1

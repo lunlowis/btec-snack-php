@@ -99,12 +99,13 @@ function batDangNhap()
         ? "admin"
         : ((int)$account["MaQuyen"] === 3 ? "staff" : "customer");
     $_SESSION["RoleName"] = $account["TenQuyen"] ?? "Khách hàng";
+    $_SESSION["MaQuyen"] = (int)$account["MaQuyen"];
 }
 
 // Quyền admin lấy từ bảng PhanQuyen, cột TenQuyen
 function laAdmin()
 {
-    return isset($_SESSION["Role"]) && $_SESSION["Role"] == "admin";
+    return coQuyen("admin");
 }
 
 function laNhanVien()
@@ -114,18 +115,76 @@ function laNhanVien()
 
 function coQuyen($quyen)
 {
-    if (laAdmin()) {
+    if (!daDangNhap()) {
+        return false;
+    }
+
+    static $maQuyenHienTai = null;
+    if ($maQuyenHienTai === null) {
+        global $conn;
+        $maND = (int)($_SESSION["MaND"] ?? 0);
+        $accountStmt = mysqli_prepare(
+            $conn,
+            "SELECT nd.MaQuyen, nd.TrangThai, pq.TenQuyen
+             FROM NguoiDung nd LEFT JOIN PhanQuyen pq ON pq.MaQuyen = nd.MaQuyen
+             WHERE nd.MaND = ? LIMIT 1"
+        );
+        if (!$accountStmt) {
+            error_log("Lỗi tải vai trò hiện tại: " . mysqli_error($conn));
+            die("Không thể xác thực quyền truy cập.");
+        }
+        mysqli_stmt_bind_param($accountStmt, "i", $maND);
+        if (!mysqli_stmt_execute($accountStmt)) {
+            error_log("Lỗi tải vai trò hiện tại: " . mysqli_stmt_error($accountStmt));
+            mysqli_stmt_close($accountStmt);
+            die("Không thể xác thực quyền truy cập.");
+        }
+        $account = mysqli_fetch_assoc(mysqli_stmt_get_result($accountStmt));
+        mysqli_stmt_close($accountStmt);
+
+        if (!$account || (int)$account["TrangThai"] !== 1) {
+            return false;
+        }
+
+        $maQuyenHienTai = (int)$account["MaQuyen"];
+        $_SESSION["MaQuyen"] = $maQuyenHienTai;
+        $_SESSION["Role"] = $maQuyenHienTai === 1
+            ? "admin"
+            : ($maQuyenHienTai === 3 ? "staff" : "customer");
+        $_SESSION["RoleName"] = $account["TenQuyen"] ?? "Khách hàng";
+    }
+
+    if ($maQuyenHienTai === 1) {
         return true;
     }
 
-    $quyenTheoVaiTro = [
-        "staff" => ["products.manage", "categories.manage", "orders.manage", "customers.view", "statistics.view"],
-        "customer" => []
-    ];
-    $vaiTro = $_SESSION["Role"] ?? "";
+    static $quyenTheoVaiTro = [];
+    $maQuyen = $maQuyenHienTai;
 
-    return isset($quyenTheoVaiTro[$vaiTro])
-        && in_array($quyen, $quyenTheoVaiTro[$vaiTro], true);
+    if (!isset($quyenTheoVaiTro[$maQuyen])) {
+        global $conn;
+        $stmt = mysqli_prepare($conn, "SELECT MaChucNang FROM PhanQuyen_ChucNang WHERE MaQuyen = ?");
+        if (!$stmt) {
+            error_log("Lỗi tải quyền vai trò: " . mysqli_error($conn));
+            die("Không thể tải quyền truy cập. Hãy kiểm tra cơ sở dữ liệu.");
+        }
+
+        mysqli_stmt_bind_param($stmt, "i", $maQuyen);
+        if (!mysqli_stmt_execute($stmt)) {
+            error_log("Lỗi tải quyền vai trò: " . mysqli_stmt_error($stmt));
+            mysqli_stmt_close($stmt);
+            die("Không thể tải quyền truy cập. Hãy thử lại sau.");
+        }
+
+        $quyenTheoVaiTro[$maQuyen] = [];
+        $result = mysqli_stmt_get_result($stmt);
+        while ($row = mysqli_fetch_assoc($result)) {
+            $quyenTheoVaiTro[$maQuyen][] = (string)$row["MaChucNang"];
+        }
+        mysqli_stmt_close($stmt);
+    }
+
+    return in_array($quyen, $quyenTheoVaiTro[$maQuyen], true);
 }
 
 function batQuyen($quyen)

@@ -99,6 +99,20 @@ CREATE TABLE `PhanQuyen` (
   CONSTRAINT `PK_PhanQuyen` PRIMARY KEY (`MaQuyen`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE `ChucNang` (
+  `MaChucNang` VARCHAR(64) NOT NULL,
+  `TenChucNang` VARCHAR(100) NOT NULL,
+  CONSTRAINT `PK_ChucNang` PRIMARY KEY (`MaChucNang`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `PhanQuyen_ChucNang` (
+  `MaQuyen` INT NOT NULL,
+  `MaChucNang` VARCHAR(64) NOT NULL,
+  CONSTRAINT `PK_PhanQuyen_ChucNang` PRIMARY KEY (`MaQuyen`, `MaChucNang`),
+  CONSTRAINT `FK_PQC_PhanQuyen` FOREIGN KEY (`MaQuyen`) REFERENCES `PhanQuyen` (`MaQuyen`),
+  CONSTRAINT `FK_PQC_ChucNang` FOREIGN KEY (`MaChucNang`) REFERENCES `ChucNang` (`MaChucNang`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE `sanpham` (
   `ID_sanpham` INT NOT NULL AUTO_INCREMENT,
   `tensp` LONGTEXT NULL,
@@ -125,7 +139,8 @@ CREATE TABLE `MenuWebsite` (
   `DuongDan` VARCHAR(255) NOT NULL,
   `ThuTu` INT NOT NULL DEFAULT 0,
   `HienThi` TINYINT(1) NOT NULL DEFAULT 1,
-  CONSTRAINT `PK_MenuWebsite` PRIMARY KEY (`ID_Menu`)
+  CONSTRAINT `PK_MenuWebsite` PRIMARY KEY (`ID_Menu`),
+  CONSTRAINT `UQ_MenuWebsite_DuongDan` UNIQUE (`DuongDan`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `MenuWebsite` (`TieuDe`, `DuongDan`, `ThuTu`, `HienThi`) VALUES
@@ -317,6 +332,18 @@ INSERT INTO `PhanQuyen` (`MaQuyen`, `TenQuyen`) VALUES (1, 'Quản trị viên')
 INSERT INTO `PhanQuyen` (`MaQuyen`, `TenQuyen`) VALUES (2, 'Khách hàng');
 
 INSERT INTO `PhanQuyen` (`MaQuyen`, `TenQuyen`) VALUES (3, 'Nhân viên');
+
+INSERT INTO `ChucNang` (`MaChucNang`, `TenChucNang`) VALUES
+  ('products.manage', 'Quản lý sản phẩm'),
+  ('categories.manage', 'Quản lý danh mục'),
+  ('orders.manage', 'Quản lý đơn hàng'),
+  ('statistics.view', 'Xem thống kê');
+
+INSERT INTO `PhanQuyen_ChucNang` (`MaQuyen`, `MaChucNang`) VALUES
+  (3, 'products.manage'),
+  (3, 'categories.manage'),
+  (3, 'orders.manage'),
+  (3, 'statistics.view');
 
 INSERT INTO `sanpham` (`ID_sanpham`, `tensp`, `anh`, `motasanpham`, `cannang`, `soluong`, `ID_mathang`, `Gia100g`, `Gia50g`, `Gia200g`, `Gia500g`, `gia_50`, `gia_100`, `gia_200`, `gia_500`) VALUES (1, 'bò khô', 'img/khobo.jpg', 'Khô bò vị mặn – ngọt – cay, cực kỳ quen thuộc, dễ bảo quản, ăn rất cuốn.', '500g', 1, 2, 50000, 25000, 30000, 50000, 15000, 28000, 52000, 120000);
 

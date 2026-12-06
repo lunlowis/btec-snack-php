@@ -3,9 +3,16 @@
 $soGio = demGioHang($conn);
 $tenKhach = daDangNhap() ? tenHienThi($conn) : "-";
 $menuItems = [];
+$seenMenuUrls = [];
 $menuResult = mysqli_query($conn, "SELECT TieuDe, DuongDan FROM MenuWebsite WHERE HienThi = 1 ORDER BY ThuTu, ID_Menu");
 if ($menuResult) {
     while ($menuItem = mysqli_fetch_assoc($menuResult)) {
+        $menuUrlKey = strtolower(trim((string)$menuItem["DuongDan"]));
+        if (isset($seenMenuUrls[$menuUrlKey])) {
+            continue;
+        }
+
+        $seenMenuUrls[$menuUrlKey] = true;
         $menuItems[] = $menuItem;
     }
 } else {
@@ -21,7 +28,7 @@ $currentPage = basename($_SERVER["SCRIPT_NAME"] ?? "index.php");
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo isset($tieuDe) ? e($tieuDe) : "Cửa hàng Snack"; ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo e(appUrl("css/style.css?v=20261130-ui")); ?>">
+    <link rel="stylesheet" href="<?php echo e(appUrl("css/style.css?v=20261206-ui")); ?>">
 </head>
 <body>
 <div class="wrapper">
@@ -71,7 +78,7 @@ $currentPage = basename($_SERVER["SCRIPT_NAME"] ?? "index.php");
         </ul>
     </div>
 
-    <?php if (laAdmin() || laNhanVien()) { ?>
+    <?php if (laAdmin() || coQuyen("products.manage") || coQuyen("categories.manage") || coQuyen("orders.manage") || coQuyen("statistics.view")) { ?>
     <div class="admin-ribbon">
         <strong><i class="fa-solid fa-shield-halved"></i> QUẢN TRỊ: <?php echo e($_SESSION["RoleName"] ?? ""); ?></strong>
         <div class="admin-ribbon-links">
@@ -81,6 +88,7 @@ $currentPage = basename($_SERVER["SCRIPT_NAME"] ?? "index.php");
             <?php if (laAdmin()) { ?>
                 <a href="<?php echo e(appUrl("admin/nguoidung.php")); ?>">Người dùng</a>
                 <a href="<?php echo e(appUrl("admin/_menu.php")); ?>">Menu</a>
+                <a href="<?php echo e(appUrl("admin/phanquyen.php")); ?>">Phân quyền</a>
             <?php } ?>
             <?php if (coQuyen("statistics.view")) { ?><a href="<?php echo e(appUrl("admin/thongke.php")); ?>">Thống kê</a><?php } ?>
         </div>
